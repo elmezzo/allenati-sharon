@@ -4357,6 +4357,7 @@ function renderTrain(only){
   swipeBind(g,L,curId,mods);
   document.querySelectorAll("#exs [data-img]").forEach(b=>{const go=e=>{e.stopPropagation();e.preventDefault();imgSheet(IMGEX[b.dataset.img])};b.onclick=go;b.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")go(e)}});
   document.querySelectorAll("#exs .swap").forEach(b=>b.onclick=()=>openSwap(g,b.dataset.base));
+  document.querySelectorAll("#exs [data-adout]").forEach(b=>b.onclick=()=>addOut(g,b.dataset.adout));
   document.querySelectorAll("[data-wu]").forEach(b=>b.onclick=e=>{e.preventDefault();draftFor(g).wu=1;save();renderTrain();nowReveal(true)});
   document.querySelectorAll("#exs [data-pain]").forEach(b=>b.onclick=()=>{const y=b.getBoundingClientRect().top,id=b.dataset.pain;togglePain(id);renderTrain();const nb=document.querySelector(`#exs [data-pain="${id}"]`);if(nb)window.scrollBy(0,nb.getBoundingClientRect().top-y)});
   document.querySelectorAll("#exs [data-painswap]").forEach(b=>b.onclick=()=>openSwap(g,b.dataset.painswap));
@@ -4576,6 +4577,7 @@ function exCard(g,ex,mods,dr,base,withRest){base=base||ex;
     ${nn?`<p class="prog down"><span>${esc(nn.txt)}</span></p>`:`<p class="prog ${tg.kind}"><span>${esc(tg.msg)}</span></p>`}
     ${pgH}
     <p class="spec">${spec.join("<i> · </i>")}</p>
+    ${base&&base.tmp?`<button class="lnk adout" data-adout="${esc(base.id)}">Togli dalla seduta</button>`:keptNow(g,base.id)?`<button class="lnk adout" data-adout="${esc(base.id)}">Togli dalla scheda</button>`:""}
     ${chips.length&&!fN?`<div class="chips">${chips.join("")}</div>`:""}
     ${hasKg&&(setupOf(ex)||eqLbl(ex))?setupHTML(ex):""}
     ${stallTxt}
@@ -4878,15 +4880,14 @@ function addSheet(g){
     <div class="seg" id="adScope" style="grid-template-columns:1fr 1fr"><button data-v="once" aria-pressed="${addScope==="once"}">Solo questa volta</button><button data-v="always" aria-pressed="${addScope==="always"}">Tienilo nella scheda</button></div>
     ${nw?`<div class="seg" id="adPos" style="grid-template-columns:1fr 1fr"><button data-v="now" aria-pressed="${pos==="now"}">Adesso</button><button data-v="end" aria-pressed="${pos==="end"}">In fondo</button></div>`:""}
     <p class="note adsn" style="margin:0">${pos==="now"?`Lo fai subito, prima di ${esc(nw.ex.n)}.`:"Va dopo gli altri, prima del tapis roulant."} ${addScope==="once"?"Sparisce quando salvi la seduta. La scheda resta com'è.":`Da oggi ${esc(PLAN[g].name)} avrà questo esercizio ogni volta. Lo togli da Settimana › Impostazioni › Piani.`}</p>
-    ${mine.length?`<p class="grp">Aggiunti per questa volta</p><div class="opts">${mine.map(e=>{const dn=((d.ex[e.id]||[]).some(x=>x.done));return `<div class="opt adm"><b>${esc(e.n)}</b><span>${dn?"Serie già fatte: resta nella seduta":sub(e)}</span>${dn?"":`<button class="lnk" data-adrm="${esc(e.id)}" aria-label="Togli ${esc(e.n)}">Togli</button>`}</div>`}).join("")}</div>`:""}
+    ${mine.length?`<p class="grp">Aggiunti per questa volta</p><div class="opts">${mine.map(e=>{const dn=((d.ex[e.id]||[]).some(x=>x.done));return `<div class="opt adm"><b>${esc(e.n)}</b><span>${dn?"Serie già fatte":sub(e)}</span><button class="lnk" data-adrm="${esc(e.id)}" aria-label="Togli ${esc(e.n)}">Togli</button></div>`}).join("")}</div>`:""}
     ${mus.map(m=>{const xs=L.filter(e=>grpOf(e)===m);return `<p class="grp">${esc(m)}</p><div class="opts">${xs.map(e=>`<button class="opt" data-adx="${esc(e.id)}"><b>${esc(e.n)}</b><span>${sub(e)}</span></button>`).join("")}</div>`}).join("")}
     <div class="q"><span class="lab">Altro esercizio</span><div class="inl"><input id="adNew" aria-label="Altro esercizio" placeholder="Es. Hip abduction ai cavi" maxlength="60"><button class="btn hot" id="adGo" style="padding:12px 14px">Aggiungi</button></div></div>
     <p class="msg" id="admsg" aria-live="polite"></p>`},
    bind:(w,draw,close)=>{
     w.querySelectorAll("#adPos button").forEach(b=>b.onclick=()=>{addPos=b.dataset.v;const y=w.querySelector(".sheet").scrollTop;draw();w.querySelector(".sheet").scrollTop=y});
     w.querySelectorAll("#adScope button").forEach(b=>b.onclick=()=>{addScope=b.dataset.v;const y=w.querySelector(".sheet").scrollTop;draw();w.querySelector(".sheet").scrollTop=y});
-    w.querySelectorAll("[data-adrm]").forEach(b=>b.onclick=()=>{const d=S.draft[g];if(!d||!d.add)return;const id=b.dataset.adrm;if((d.ex[id]||[]).some(x=>x.done))return;
-      d.add=d.add.filter(x=>x.id!==id);if(!d.add.length)delete d.add;delete d.ex[id];if(openEx[g]===id)openEx[g]=null;save();renderTrain();const y=w.querySelector(".sheet").scrollTop;draw();w.querySelector(".sheet").scrollTop=y});
+    w.querySelectorAll("[data-adrm]").forEach(b=>b.onclick=()=>{close();addOut(g,b.dataset.adrm)});
     const put=(src,name)=>{const n=(name||src.n).trim();if(!n)return;if(nm().has(nmKey(n))){const m=w.querySelector("#admsg");m.className="msg err";m.textContent=`${n} è già nella seduta.`;return}
       let id;const nw=addPos==="now"?nowEx():null,bf=nw?nw.base.id:null;
       if(addScope==="always"){
@@ -4895,7 +4896,7 @@ function addSheet(g){
         const c=src?{...src}:{...blankEx(),n,lo:10,hi:12,rir:"2"};for(const f of ["day","base","tmp","gone","custom","ss"])delete c[f];
         if(src)c.lib=src.base||src.lib||src.id;id=g+"_"+Math.random().toString(36).slice(2,7);c.id=id;c.n=n;
         const ex=[...P.ex];let i=bf?ex.findIndex(x=>x.id===bf):-1;if(i<0)i=cardioTail(ex);ex.splice(i,0,c);const B=BUILTIN[g];
-        S.plans[g]={name:P.name,title:P.title||P.name,sub:P.sub||"",...(P.wu?{wu:P.wu}:{}),legs:!!P.legs,custom:!B,ex};rebuild()}
+        S.plans[g]={name:P.name,title:P.title||P.name,sub:P.sub||"",...(P.wu?{wu:P.wu}:{}),legs:!!P.legs,custom:!B,ex};rebuild();const dk=draftFor(g);dk.kept=[...(dk.kept||[]),id]}
       else{const d=draftFor(g);id=src?src.id:"x"+Date.now().toString(36);d.add=[...(d.add||[]),{...(src?{id}:{...blankEx(),id,n,lo:10,hi:12,rir:"2"}),...(bf?{before:bf}:{})}];if(!src){d.names=d.names||{};d.names[id]=n}}
       openEx[g]=id;save();close();renderTrain();requestAnimationFrame(()=>{const c=document.querySelector(`#exs article.ex[data-ex="${id}"]`);if(c){c.scrollIntoView({block:"start",behavior:RM()?"auto":"smooth"});keepFocus(false,id)}});
       const mm=document.getElementById("msg");if(mm){mm.className="msg ok";mm.textContent=addScope==="always"?`${n} aggiunto alla scheda di ${PLAN[g].name}.`:`${n} aggiunto solo per oggi.`}};
@@ -4903,6 +4904,24 @@ function addSheet(g){
     w.querySelector("#adGo").onclick=()=>put(null,w.querySelector("#adNew").value);
     w.querySelector("#adNew").onkeydown=e=>{if(e.key==="Enter")put(null,e.target.value)}}});
 }
+
+// Togli un esercizio aggiunto in questa seduta, dalla sua scheda in allenamento o dal foglio Aggiungi.
+// Solo oggi: sparisce con le sue serie (se ne ha di fatte chiede prima). Tienilo nella scheda: esce dal piano;
+// se ha serie fatte si può tenerle per oggi (diventa "solo oggi") o buttarle
+// Messo nella scheda durante questa seduta (anche prima che esistesse d.kept: piano archiviato oggi senza quell'esercizio)
+function keptNow(g,id){const d=S.draft[g];if(!d||!S.plans[g]||!(PLAN[g].baseEx||[]).some(x=>x.id===id))return false;if((d.kept||[]).includes(id))return true;
+  const v=(S.archive||[]).find(v=>v.key===g);return !!(v&&v.why==="modificato"&&iso(v.at)===d.date&&v.plan&&Array.isArray(v.plan.ex)&&!v.plan.ex.some(x=>x.id===id))}
+function addOut(g,id){const d=S.draft[g];if(!d)return;const tmp=(d.add||[]).some(x=>x.id===id),kept=!tmp&&keptNow(g,id);if(!tmp&&!kept)return;
+  const e=PLAN[g].ex.find(x=>x.id===id);if(!e)return;const ef=effEx(g,e),ids=[...new Set([id,ef.id])],dn=ids.reduce((a,k)=>a+(d.ex[k]||[]).filter(x=>x&&x.done).length,0),n=e.n;
+  const fin=(keepSets)=>{
+    if(kept){const P=S.plans[g];if(P)S.plans[g]={...P,ex:P.ex.filter(x=>x.id!==id)};if(d.kept){d.kept=d.kept.filter(x=>x!==id);if(!d.kept.length)delete d.kept}
+      if(keepSets){const c={...e};for(const f of ["day","base","tmp","gone","custom","ss"])delete c[f];d.add=[...(d.add||[]),c]}rebuild()}
+    if(!keepSets){if(tmp){d.add=d.add.filter(x=>x.id!==id);if(!d.add.length)delete d.add}for(const k of ids){delete d.ex[k];if(d.pre)delete d.pre[k]}if(ids.includes(openEx[g]))openEx[g]=null}
+    save();renderTrain();const mm=document.getElementById("msg");if(mm){mm.className="msg ok";mm.textContent=kept?(keepSets?`${n} tolto dalla scheda di ${PLAN[g].name}. Le serie di oggi restano.`:`${n} tolto dalla scheda di ${PLAN[g].name}.`):`${n} tolto dalla seduta.`}};
+  if(!dn&&tmp){fin(false);return}
+  openSheet({html:()=>`<h2>Togli ${esc(n)}</h2><p class="note" style="margin:0">${kept?`Da oggi ${esc(PLAN[g].name)} non avrà più questo esercizio.`:"Sparisce dalla seduta di oggi."}${dn?` Hai già fatto ${dn} serie${kept?".":": non verranno salvate."}`:""}</p>
+    <div class="row" style="flex-direction:column">${kept&&dn?`<button class="btn hot" data-ao="keep">Tieni le serie di oggi</button><button class="btn danger" data-ao="drop">Butta anche le serie di oggi</button>`:`<button class="btn danger" data-ao="drop">Togli</button>`}</div>`,
+   bind:(w,draw,close)=>{w.querySelectorAll("[data-ao]").forEach(b=>b.onclick=()=>{const k=b.dataset.ao==="keep";close();fin(k)})}})}
 
 /* ================= SOSTITUZIONI ================= */
 let swapScope="today";
